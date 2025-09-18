@@ -38,6 +38,7 @@ class App:
     def __init__(self):
         self.core = Core()
         self.ui = UI()
+        self.worker_thread = None
 
         # Create threads to facilitate communication between core and ui through queues
         self.core_to_ui_connection_thread = threading.Thread(target=self.send_status_from_core_to_ui, daemon=True)
@@ -60,19 +61,14 @@ class App:
             user_request: str = self.ui.main_window.user_request_queue.get()
             print(f'Sending user request: {user_request}')
 
-            if user_request == 'stop':
+            if self.worker_thread and self.worker_thread.is_alive():
                 self.core.stop_previous_request()
+                self.worker_thread.join()
 
-                # ensures all threads are joined before force quit (my code)
-                try:
-                    for thread in threading.enumerate():
-                        if thread != threading.main_thread():
-                            thread.join(timeout=2)
-                except Exception as e:
-                    continue
-
-            else:
-                threading.Thread(target=self.core.execute_user_request, args=(user_request,), daemon=True).start()
+            if user_request != 'stop':
+                self.worker_thread = threading.Thread(target=self.core.execute_user_request, args=(user_request,),
+                                                      daemon=True)
+                self.worker_thread.start()
 
     def cleanup(self):
         self.core.cleanup()

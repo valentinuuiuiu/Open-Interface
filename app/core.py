@@ -28,8 +28,6 @@ class Core:
                                   f'Error: {e}')
 
     def execute_user_request(self, user_request: str) -> None:
-        self.stop_previous_request()
-        time.sleep(0.1)
         self.execute(user_request)
 
     def stop_previous_request(self) -> None:
